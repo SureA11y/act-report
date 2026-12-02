@@ -61,15 +61,25 @@ jobs:
       # could not read (exit 2: a page that did not load in time, or one that
       # refreshes itself away before 1.15) has nothing to compare with, and is
       # left out of every comparison with a warning; a false positive (exit 1)
-      # fails the run.
+      # fails the run. So does a reference that read under 95% of the test
+      # cases: a comparison of so few can't speak for the bindings (on
+      # 2026-11-23 it read 392 of 957, and the run passed on those alone).
       - name: Scan with the engine's runner
         run: |
-          status=0
-          node core/scripts/act-report.js --runner=chromium --out=reference.jsonld || status=$?
+          set +e
+          node core/scripts/act-report.js --runner=chromium --out=reference.jsonld 2>&1 | tee reference.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+          total="$(grep -oE '^[0-9]+ test cases across' reference.log | tail -1 | grep -oE '^[0-9]+' || true)"
+          scanned="$(node -e "const r = JSON.parse(require('fs').readFileSync('reference.jsonld', 'utf8')); console.log(r['@graph'].filter((n) => n['@type'] === 'TestSubject').length)")"
+          echo "The engine's runner read $scanned of ${total:-?} test cases."
+          if [ -z "$total" ] || [ $((scanned * 100)) -lt $((total * 95)) ]; then
+            echo "::error::The engine's runner read $scanned of ${total:-an unknown number of} test cases, under 95%: the comparison would leave out too many. Run again when the pages load."
+            exit 1
+          fi
           if [ "$status" -eq 2 ]; then
             echo "::warning::The engine's runner could not read every test case; those it could not are left out of the comparison."
-          elif [ "$status" -ne 0 ]; then
-            exit "$status"
           fi
 
       - name: Keep the reference and the page cache
@@ -118,16 +128,25 @@ jobs:
         working-directory: core
         run: npx playwright install --with-deps chromium
 
-      # The binding as a user installs it, beside the released engine. The
-      # runner checks that it loads that engine, not another copy. Puppeteer's
-      # own Chrome is not downloaded: every binding runs in the Chromium above.
+      # The binding as a user installs it, beside the released engine, then
+      # made to load that engine: npm gives the binding the @surea11y/core it
+      # serves as latest, which a run that resolved an earlier release (a
+      # re-run, or one while npm is still catching up after a tag) would not
+      # match. Every copy npm installed is replaced by the checked-out
+      # release, which the runner then checks it loads. Puppeteer's own Chrome
+      # is not downloaded: every binding runs in the Chromium above.
       - name: Install the binding
         working-directory: core
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: |
           npm install --no-save ${{ matrix.install }}
-          npm ls @surea11y/${{ matrix.binding }} @surea11y/core
+          find node_modules -type d -path '*/node_modules/@surea11y/core' -prune -print | while read -r copy; do
+            echo "Replacing $copy ($(node -p "require('./$copy/package.json').version")) with the checked-out release"
+            rm -rf "$copy"
+            ln -s "$PWD" "$copy"
+          done
+          node -p "'@surea11y/${{ matrix.binding }} loads @surea11y/core ' + require(require.resolve('@surea11y/core/package.json', { paths: [require('path').dirname(require.resolve('@surea11y/${{ matrix.binding }}/package.json'))] })).version + ', the checked-out release is ' + require('./package.json').version"
 
       # The bindings that don't launch the engine's Chromium themselves are
       # pointed at it.
