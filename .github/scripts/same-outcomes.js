@@ -24,10 +24,49 @@
 
 const fs = require('node:fs');
 
+const ACT = 'https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/';
+
+// The Chrome that ChromeDriver and Cypress launch draws classic 15px
+// scrollbars, where the engine's runner (Playwright's headless shell) hides
+// them. ACT's 0ssw9k Inapplicable Example 5, a section with overflow: scroll
+// whose 520px block plus 30px padding fills its 530px width, overflows by 5px
+// once a scrollbar takes its room: there it scrolls, and the engine asks
+// whether it can be reached (SCROLLABLE_OVERFLOW_NOT_FOCUSABLE).
+const CLASSIC_SCROLLBARS = {
+  reason:
+    'The Chrome this binding drives draws classic 15px scrollbars, which the engine\'s runner ' +
+    'hides; the section of this test case overflows by 5px once a scrollbar takes its room, so ' +
+    'it scrolls there and the engine asks whether it can be reached',
+  matches: (source, rule, from, to) =>
+    source === `${ACT}0ssw9k/8f9b5bf5fc8345b8e7aa016621fb5dee6c13c8f2.html` &&
+    rule === 'scrollable-region-focusable' &&
+    from === 'earl:inapplicable' &&
+    to === 'earl:cantTell'
+};
+
 // By binding: the differences its platform gives, each a reason and a test
 // of (source, rule, reference outcome, binding outcome).
 const EXPECTED = {
+  webdriverio: [CLASSIC_SCROLLBARS],
+  selenium: [CLASSIC_SCROLLBARS],
   cypress: [
+    CLASSIC_SCROLLBARS,
+    {
+      reason:
+        'These test cases refresh to another site at once (content="0; URL=..."); Cypress shows ' +
+        'the page in an iframe, which follows the refresh before the scan, so the binding scans ' +
+        'the other site, where the meta refresh rules have nothing to judge',
+      matches: (source, rule, from, to) =>
+        [
+          'bc659a/49d79a4e4e4a994a8eb7cf2eaf59c99d2251cac5.html',
+          'bc659a/d48be8e9b638b9c27714cb3118a335376ed65f0f.html',
+          'bisz58/24a98a3ff6a69e073f768bb198671ea6a1c4568a.html',
+          'bisz58/6a414a1455a58e4505d7c550486d628f0fd80fdd.html'
+        ].some((tail) => source === ACT + tail) &&
+        ['meta-refresh-timing-absent', 'meta-refresh-no-exceptions'].includes(rule) &&
+        from === 'earl:passed' &&
+        to === 'earl:inapplicable'
+    },
     {
       reason:
         'Cypress loads the page in an iframe; in a frame the page\'s canvas can let the parent show ' +
