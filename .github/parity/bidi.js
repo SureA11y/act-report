@@ -42,13 +42,21 @@
 //   }
 
 const { STATUS_CODES } = require('node:http');
-const { QUIET_MS, fileUnderTestCase } = require('./lib.js');
+const { QUIET_MS, fileUnderTestCase, responseHeaders } = require('./lib.js');
 
 const DEBUG = !!process.env.PARITY_DEBUG;
 
+// --hide-scrollbars as Playwright launches the engine's runner: a scrollbar
+// takes 15px on Linux, enough to make a box that fits overflow.
 const sessionCapabilities = {
   pageLoadStrategy: 'none',
-  chromeArgs: ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']
+  chromeArgs: [
+    '--headless=new',
+    '--hide-scrollbars',
+    '--no-sandbox',
+    '--disable-gpu',
+    '--disable-dev-shm-usage'
+  ]
 };
 
 async function openBidiRunner(adapter, options, helpers) {
@@ -104,7 +112,9 @@ async function openBidiRunner(adapter, options, helpers) {
           statusCode: res.status,
           // BiDi refuses a response whose status has no reason phrase.
           reasonPhrase: STATUS_CODES[res.status] || 'Unknown',
-          headers: res.contentType ? [textHeader('content-type', res.contentType)] : [],
+          headers: Object.entries(responseHeaders(res)).map(([name, value]) =>
+            textHeader(name, value)
+          ),
           body: { type: 'base64', value: Buffer.from(res.body).toString('base64') }
         });
         if (DEBUG) console.error(`served ${url} ${res.status} ${res.body.length}B`);

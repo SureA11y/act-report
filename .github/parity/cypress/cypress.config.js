@@ -17,12 +17,19 @@ const { defineConfig } = require('cypress');
 const CORE_DIR = process.env.CORE_DIR;
 const { cachedResponse } = require(path.join(CORE_DIR, 'scripts/lib/act-browser.js'));
 
+// As ../lib.js responseHeaders: this file is copied away from it.
+function responseHeaders(res) {
+  const headers = { 'access-control-allow-origin': '*' };
+  if (res.contentType) headers['content-type'] = res.contentType;
+  return headers;
+}
+
 function startCacheServer() {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://cache').searchParams.get('u');
     try {
       const cached = await cachedResponse(url);
-      res.writeHead(cached.status, cached.contentType ? { 'content-type': cached.contentType } : {});
+      res.writeHead(cached.status, responseHeaders(cached));
       res.end(cached.body);
     } catch {
       // Not in the cache and not fetched: as the engine's runner fails it.
@@ -47,6 +54,11 @@ module.exports = defineConfig({
     defaultCommandTimeout: Number(process.env.PARITY_LOAD_TIMEOUT_MS) || 120000,
     async setupNodeEvents(on, config) {
       const results = process.env.PARITY_RESULTS;
+      // As Playwright launches the engine's runner: see bidi.js.
+      on('before:browser:launch', (browser, launchOptions) => {
+        if (browser.family === 'chromium') launchOptions.args.push('--hide-scrollbars');
+        return launchOptions;
+      });
       on('task', {
         record(entry) {
           fs.appendFileSync(results, `${JSON.stringify(entry)}\n`);
