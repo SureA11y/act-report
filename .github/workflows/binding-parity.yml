@@ -61,15 +61,24 @@ jobs:
       # could not read (exit 2: a page that did not load in time, or one that
       # refreshes itself away before 1.15) has nothing to compare with, and is
       # left out of every comparison with a warning; a false positive (exit 1)
-      # fails the run.
+      # fails the run. So does a reference that read under 95% of the test
+      # cases: a comparison of so few can't speak for the bindings.
       - name: Scan with the engine's runner
         run: |
-          status=0
-          node core/scripts/act-report.js --runner=chromium --out=reference.jsonld || status=$?
+          set +e
+          node core/scripts/act-report.js --runner=chromium --out=reference.jsonld 2>&1 | tee reference.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+          total="$(grep -oE '^[0-9]+ test cases across' reference.log | tail -1 | grep -oE '^[0-9]+' || true)"
+          scanned="$(node -e "const r = JSON.parse(require('fs').readFileSync('reference.jsonld', 'utf8')); console.log(r['@graph'].filter((n) => n['@type'] === 'TestSubject').length)")"
+          echo "The engine's runner read $scanned of ${total:-?} test cases."
+          if [ -z "$total" ] || [ $((scanned * 100)) -lt $((total * 95)) ]; then
+            echo "::error::The engine's runner read $scanned of ${total:-an unknown number of} test cases, under 95%: the comparison would leave out too many. Run again when the pages load."
+            exit 1
+          fi
           if [ "$status" -eq 2 ]; then
             echo "::warning::The engine's runner could not read every test case; those it could not are left out of the comparison."
-          elif [ "$status" -ne 0 ]; then
-            exit "$status"
           fi
 
       - name: Keep the reference and the page cache
