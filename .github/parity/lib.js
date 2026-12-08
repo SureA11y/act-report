@@ -54,6 +54,15 @@ function fileUnderTestCase(result, caseUrl) {
   return result;
 }
 
+// The headers of a cached response. The cache keeps no CORS headers, so a
+// cross-origin font would fail to load; Playwright's route.fulfill, which the
+// engine's runner answers with, adds them itself.
+function responseHeaders(res) {
+  const headers = { 'access-control-allow-origin': '*' };
+  if (res.contentType) headers['content-type'] = res.contentType;
+  return headers;
+}
+
 function requireEnv(binding, ...names) {
   for (const name of names) {
     if (!process.env[name]) throw new Error(`${binding} needs ${name}`);
@@ -67,5 +76,6 @@ module.exports = {
   withDefaults,
   checkEngineVersion,
   fileUnderTestCase,
-  requireEnv
+  requireEnv,
+  responseHeaders
 };

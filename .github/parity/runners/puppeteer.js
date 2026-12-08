@@ -5,7 +5,14 @@
 // Puppeteer launches the Chromium the engine's runner uses (CHROME_BINARY),
 // not the Chrome it downloads for itself, so both scan in the same browser.
 
-const { QUIET_MS, fromCore, checkEngineVersion, fileUnderTestCase, requireEnv } = require('../lib.js');
+const {
+  QUIET_MS,
+  fromCore,
+  checkEngineVersion,
+  fileUnderTestCase,
+  requireEnv,
+  responseHeaders
+} = require('../lib.js');
 
 async function openPuppeteerRunner(options, helpers) {
   const { cachedResponse, leavesTestCase, SETTLE_MS, NAVIGATION_TIMEOUT_MS } = helpers;
@@ -51,7 +58,7 @@ async function openPuppeteerRunner(options, helpers) {
           }
           await request.respond({
             status: res.status,
-            headers: res.contentType ? { 'content-type': res.contentType } : {},
+            headers: responseHeaders(res),
             body: res.body
           });
         } catch {
