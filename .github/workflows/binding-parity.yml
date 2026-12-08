@@ -127,15 +127,17 @@ jobs:
         working-directory: core
         run: npx playwright install --with-deps chromium
 
-      # The binding as a user installs it, beside the released engine. The
-      # runner checks that it loads that engine, not another copy. Puppeteer's
-      # own Chrome is not downloaded: every binding runs in the Chromium above.
+      # The binding as a user installs it, beside the released engine, with
+      # @surea11y/core pinned to the release checked out: npm would give it
+      # the latest, which a re-run of an earlier release does not match. The
+      # runner checks that it loads that release. Puppeteer's own Chrome is not
+      # downloaded: every binding runs in the Chromium above.
       - name: Install the binding
         working-directory: core
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: |
-          npm install --no-save ${{ matrix.install }}
+          npm install --no-save @surea11y/core@${{ steps.engine.outputs.version }} ${{ matrix.install }}
           npm ls @surea11y/${{ matrix.binding }} @surea11y/core
 
       # The bindings that don't launch the engine's Chromium themselves are
