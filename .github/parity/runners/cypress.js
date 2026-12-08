@@ -75,7 +75,10 @@ async function openCypressRunner(options, helpers) {
     PARITY_CASES: casesFile,
     PARITY_RESULTS: resultsFile,
     PARITY_SETTLE_MS: String(helpers.SETTLE_MS),
-    PARITY_LOAD_TIMEOUT_MS: String(helpers.NAVIGATION_TIMEOUT_MS * 4)
+    PARITY_LOAD_TIMEOUT_MS: String(helpers.NAVIGATION_TIMEOUT_MS * 4),
+    // The engine release that passes leavesTestCase keeps the page on its
+    // test case; an earlier one follows it.
+    PARITY_KEEP_ON_CASE: helpers.leavesTestCase ? '1' : ''
   };
   Object.assign(process.env, env);
   const run = await cypress.run({
