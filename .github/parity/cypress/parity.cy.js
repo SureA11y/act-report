@@ -14,11 +14,20 @@ const value = (key) =>
 const cases = value('cases');
 const cacheBase = value('cacheBase');
 const settleMs = value('settleMs');
+const keepOnCase = value('keepOnCase');
 const QUIET_MS = 500;
 
 // A test case's own scripts may throw; that is the page's business, not a
 // failed scan.
 Cypress.on('uncaught:exception', () => false);
+
+// Kept on its test case, as the engine's runner keeps it: a meta refresh is
+// cancelled at load, before it fires, so Cypress never waits for its page.
+if (keepOnCase) {
+  Cypress.on('window:load', (win) => {
+    if (win.document.querySelector('meta[http-equiv="refresh" i]')) win.stop();
+  });
+}
 
 // The scan, as a user's spec writes it: the XML viewer check, then the
 // binding, its result recorded under the test case.
@@ -63,9 +72,9 @@ describe('ACT test cases', () => {
       settle();
 
       // A test case may navigate itself to another origin (a meta refresh to
-      // another site): the engine's runner, before 1.15, follows it and scans
-      // where it lands. Cypress runs commands on another origin only inside
-      // cy.origin(), so the scan goes there, as a user's spec would.
+      // another site): the engine's runner before 1.15 follows it and scans
+      // where it lands, and so does this spec for it. Cypress runs commands on
+      // another origin only inside cy.origin(), so the scan goes there.
       cy.location('origin', { log: false }).then((origin) => {
         if (origin === new URL(testCase.caseUrl).origin) return scan(testCase, A11yCoreBuilder);
         // cy.origin() runs its callback on that origin, serialized: it sees

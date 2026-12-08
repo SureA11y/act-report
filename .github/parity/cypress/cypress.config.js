@@ -70,7 +70,8 @@ module.exports = defineConfig({
       const values = {
         cacheBase: await startCacheServer(),
         cases: JSON.parse(fs.readFileSync(process.env.PARITY_CASES, 'utf8')),
-        settleMs: Number(process.env.PARITY_SETTLE_MS) || 2000
+        settleMs: Number(process.env.PARITY_SETTLE_MS) || 2000,
+        keepOnCase: process.env.PARITY_KEEP_ON_CASE === '1'
       };
       config.expose = { ...config.expose, ...values };
       config.env = { ...config.env, ...values };
