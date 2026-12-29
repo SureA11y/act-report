@@ -23,10 +23,13 @@ jobs:
         id: engine
         uses: ./.github/actions/released-core
 
+      - name: Check out W3C's test pages
+        uses: ./.github/actions/w3c-pages
+
       # Exits non-zero on a false positive. That is what the weekly run is for:
       # ACT keeps adding test cases, and one of them may reach a rule wrongly.
       - name: Generate the report
-        run: node core/scripts/act-report.js --no-cache --out=act-report.jsonld
+        run: node -r ./.github/scripts/w3c-pages.js core/scripts/act-report.js --no-cache --out=act-report.jsonld
 
       # The same test cases scanned in Chromium, as the browser bindings run
       # the engine. A release of core from before the Chromium runner has no
@@ -49,15 +52,16 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # A false positive (exit 1) fails the run, as in jsdom. A browser run
-      # that could not read every case (exit 2: w3.org rate-limits GitHub's
-      # runners, and this run fetches the pages' assets too) publishes no
-      # browser report rather than an incomplete one, and does not hold back
-      # the jsdom report.
+      # that could not read every case (exit 2: a few pages load files the
+      # checkout does not have, and w3.org rate-limits GitHub's runners)
+      # publishes no browser report rather than an incomplete one, and does
+      # not hold back the jsdom report.
       - name: Generate the browser report
         if: steps.browser.outputs.supported == 'true'
         run: |
           status=0
-          node core/scripts/act-report.js --no-cache --runner=chromium --out=act-report-browser.jsonld || status=$?
+          node -r ./.github/scripts/w3c-pages.js core/scripts/act-report.js --no-cache \
+            --runner=chromium --out=act-report-browser.jsonld || status=$?
           if [ "$status" -eq 2 ]; then
             echo "::warning::the browser run could not read every test case; the browser report is not published this time"
             rm -f act-report-browser.jsonld

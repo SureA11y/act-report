@@ -1,0 +1,21 @@
+name: W3C test pages
+description: >
+  Checks out w3c/wcag-act-rules, the repository W3C publishes the ACT test
+  cases from, into ./wcag-act-rules. w3.org rate-limits GitHub's runners, so
+  .github/scripts/w3c-pages.js answers the engine's requests from this copy.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        repository: w3c/wcag-act-rules
+        path: wcag-act-rules
+        sparse-checkout: content-assets
+        persist-credentials: false
+
+    - name: Say which commit the test cases are from
+      shell: bash
+      run: |
+        COMMIT="$(git -C wcag-act-rules log -1 --format='%H (%cI)')"
+        echo "::notice::ACT test cases from w3c/wcag-act-rules $COMMIT"
