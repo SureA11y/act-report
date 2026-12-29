@@ -10,10 +10,10 @@
       "release": {
         "@type": "Version",
         "revision": "1.21.1",
-        "created": "2026-12-25"
+        "created": "2026-12-29"
       },
       "dct:source": "https://www.w3.org/WAI/standards-guidelines/act/rules/",
-      "dct:date": "2026-12-25",
+      "dct:date": "2026-12-29",
       "dct:description": "Scanned in Chromium 151.0.7922.34"
     },
     {
@@ -8837,6 +8837,34 @@
     },
     {
       "@type": "TestSubject",
+      "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/7dd9f45c0bcd592473aa23d12cc47f4413ef20ac.html",
+      "assertions": [
+        {
+          "@type": "Assertion",
+          "test": {
+            "title": "link-name-quality",
+            "isPartOf": [
+              "WCAG2:link-purpose-in-context",
+              "WCAG2:link-purpose-link-only"
+            ]
+          },
+          "result": {
+            "outcome": "earl:inapplicable"
+          },
+          "assertedBy": {
+            "@type": "Assertor",
+            "name": "SureA11y in a browser",
+            "release": {
+              "@type": "Version",
+              "revision": "1.21.1"
+            }
+          },
+          "mode": "earl:automatic"
+        }
+      ]
+    },
+    {
+      "@type": "TestSubject",
       "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/9863e3ea603a1bdde28e5b94f8675579e33a16d7.html",
       "assertions": [
         {
@@ -8962,6 +8990,34 @@
           },
           "result": {
             "outcome": "earl:inapplicable"
+          },
+          "assertedBy": {
+            "@type": "Assertor",
+            "name": "SureA11y in a browser",
+            "release": {
+              "@type": "Version",
+              "revision": "1.21.1"
+            }
+          },
+          "mode": "earl:automatic"
+        }
+      ]
+    },
+    {
+      "@type": "TestSubject",
+      "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/b1eaa7fd41517bbc520bbf516dd0b0451152f416.html",
+      "assertions": [
+        {
+          "@type": "Assertion",
+          "test": {
+            "title": "link-name-quality",
+            "isPartOf": [
+              "WCAG2:link-purpose-in-context",
+              "WCAG2:link-purpose-link-only"
+            ]
+          },
+          "result": {
+            "outcome": "earl:cantTell"
           },
           "assertedBy": {
             "@type": "Assertor",
