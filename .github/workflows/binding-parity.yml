@@ -7,11 +7,11 @@ name: Binding parity
 # Chromium runner, in the same Chromium and on the same page bytes. A
 # difference fails the binding's job and lists the test cases.
 #
-# The engine's runner scans first, in a job of its own, and fetches every file
-# from w3.org once; the binding jobs scan from its cache and fetch nothing.
-# w3.org rate-limits GitHub's runners, and several jobs fetching the corpus at
-# once get turned away. The cache also makes the bytes the same for every
-# binding, not only the same URLs.
+# The engine's runner scans first, in a job of its own, and reads the test
+# pages from a checkout of w3c/wcag-act-rules, since w3.org rate-limits
+# GitHub's runners; the binding jobs scan from its cache and fetch nothing.
+# The cache also makes the bytes the same for every binding, not only the
+# same URLs.
 #
 # It publishes nothing: the browser report stays what the engine's runner
 # gives. A red run means the report no longer speaks for that binding.
@@ -26,7 +26,9 @@ on:
     paths:
       - .github/parity/**
       - .github/scripts/same-outcomes.js
+      - .github/scripts/w3c-pages.js
       - .github/actions/released-core/**
+      - .github/actions/w3c-pages/**
       - .github/workflows/binding-parity.yml
 
 permissions:
@@ -50,13 +52,16 @@ jobs:
         id: engine
         uses: ./.github/actions/released-core
 
+      - name: Check out W3C's test pages
+        uses: ./.github/actions/w3c-pages
+
       # The Chromium of the engine's locked playwright, which its own runner
       # uses and every binding job is pointed at.
       - name: Install Chromium
         working-directory: core
         run: npx playwright install --with-deps chromium
 
-      # As act-report.yml runs it, with the cache on: each file is fetched
+      # As act-report.yml runs it, with the cache on: each file is read
       # once and kept, in core/.act-cache, for the binding jobs. A test case it
       # could not read (exit 2: a page that did not load in time, or one that
       # refreshes itself away before 1.15) has nothing to compare with, and is
@@ -66,7 +71,8 @@ jobs:
       - name: Scan with the engine's runner
         run: |
           set +e
-          node core/scripts/act-report.js --runner=chromium --out=reference.jsonld 2>&1 | tee reference.log
+          node -r ./.github/scripts/w3c-pages.js core/scripts/act-report.js \
+            --runner=chromium --out=reference.jsonld 2>&1 | tee reference.log
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
