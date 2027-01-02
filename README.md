@@ -28,6 +28,10 @@ reaches the reports within a week; it can also be run by hand from the Actions
 tab. A run that finds a false positive in either fails and leaves both
 published reports as they were.
 
+A browser run that can't read every test case is made once more. If the second
+is incomplete too, the jsdom report is published, the browser one stays as it
+was, and the run fails.
+
 The test cases are W3C's, the ones its implementation listing scores reports
 against, read from a checkout of
 [w3c/wcag-act-rules](https://github.com/w3c/wcag-act-rules), the repository
