@@ -52,18 +52,23 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # A false positive (exit 1) fails the run, as in jsdom. A browser run
-      # that could not read every case (exit 2: a few pages load files the
-      # checkout does not have, and w3.org rate-limits GitHub's runners)
-      # publishes no browser report rather than an incomplete one, and does
-      # not hold back the jsdom report.
+      # that could not read every case (exit 2: a page timed out, or needs a
+      # file the checkout does not have) is made once more, since a timeout
+      # seldom repeats. If that one is incomplete too, its report is left
+      # out, the jsdom report is still published, and the last step fails.
       - name: Generate the browser report
+        id: browser-report
         if: steps.browser.outputs.supported == 'true'
         run: |
-          status=0
-          node -r ./.github/scripts/w3c-pages.js core/scripts/act-report.js --no-cache \
-            --runner=chromium --out=act-report-browser.jsonld || status=$?
+          for attempt in 1 2; do
+            status=0
+            node -r ./.github/scripts/w3c-pages.js core/scripts/act-report.js --no-cache \
+              --runner=chromium --out=act-report-browser.jsonld || status=$?
+            [ "$status" -eq 2 ] || break
+            echo "::warning::browser run $attempt could not read every test case"
+          done
           if [ "$status" -eq 2 ]; then
-            echo "::warning::the browser run could not read every test case; the browser report is not published this time"
+            echo "incomplete=true" >> "$GITHUB_OUTPUT"
             rm -f act-report-browser.jsonld
           elif [ "$status" -ne 0 ]; then
             exit "$status"
@@ -101,3 +106,9 @@ jobs:
           git commit -m "Regenerate the implementation reports for core ${{ steps.engine.outputs.version }}" \
                      -m "${changed#$'\n'}"
           git push
+
+      - name: Check the browser report was published
+        if: steps.browser-report.outputs.incomplete == 'true'
+        run: |
+          echo "::error::the browser report is not published: two runs could not read every test case"
+          exit 1
